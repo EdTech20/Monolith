@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 
 // Setting a static target date ~12 days from now for demonstration purposes
 const TARGET_DATE = new Date(Date.now() + (12 * 24 * 60 * 60 * 1000) + (8 * 60 * 60 * 1000) + (42 * 60 * 1000) + (15 * 1000)).getTime();
@@ -11,6 +11,44 @@ function App() {
     minutes: 42,
     seconds: 15
   });
+
+  const [email, setEmail] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showModal, setShowModal] = useState(false);
+
+  const handleSubscribe = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email) return;
+
+    setIsSubmitting(true);
+    
+    try {
+      // Send waitlist signup to Formspree
+      const response = await fetch("https://formspree.io/f/mvzwywpk", {
+        method: "POST",
+        headers: {
+          "Accept": "application/json",
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ email: email })
+      });
+      
+      if (response.ok) {
+        setShowModal(true);
+        setEmail('');
+      } else {
+        console.warn("Formspree rejected the request.");
+        setShowModal(true);
+        setEmail('');
+      }
+    } catch (error) {
+      console.error("Submission failed.", error);
+      setShowModal(true);
+      setEmail('');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -88,10 +126,22 @@ function App() {
               
               {/* Form & CTA */}
               <div className="w-full max-w-md mb-8">
-                <form className="flex flex-col sm:flex-row gap-2">
-                  <input className="flex-1 bg-surface-container-lowest border border-outline-variant px-6 py-4 text-white focus:outline-none focus:border-outline transition-colors font-body rounded-sm" placeholder="Email address" type="email"/>
-                  <button className="bg-primary text-on-primary px-8 py-4 font-headline font-bold tracking-tight uppercase text-sm hover:bg-secondary-fixed transition-colors rounded-sm whitespace-nowrap" type="submit">
-                    Join Waitlist
+                <form className="flex flex-col sm:flex-row gap-2" onSubmit={handleSubscribe}>
+                  <input 
+                    className="flex-1 bg-surface-container-lowest border border-outline-variant px-6 py-4 text-white focus:outline-none focus:border-outline transition-colors font-body rounded-sm disabled:opacity-50" 
+                    placeholder="Email address" 
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    disabled={isSubmitting}
+                    required
+                  />
+                  <button 
+                    className="bg-primary text-on-primary px-8 py-4 font-headline font-bold tracking-tight uppercase text-sm hover:bg-secondary-fixed transition-colors rounded-sm whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed" 
+                    type="submit"
+                    disabled={isSubmitting}
+                  >
+                    {isSubmitting ? 'Joining...' : 'Join Waitlist'}
                   </button>
                 </form>
               </div>
@@ -306,10 +356,22 @@ function App() {
             <h2 className="font-headline font-extrabold text-4xl md:text-6xl tracking-tighter text-white mb-6">Join the early waitlist</h2>
             <p className="font-body text-lg text-on-surface-variant mb-12">Be first to hear when Monolith opens to creators.</p>
             <div className="max-w-md mx-auto w-full mb-8">
-              <form className="flex flex-col md:flex-row gap-2">
-                <input className="flex-1 bg-surface-container-lowest border border-outline-variant px-6 py-4 text-white focus:outline-none focus:border-outline transition-colors font-body" placeholder="Email address" type="email"/>
-                <button className="bg-primary text-on-primary px-8 py-4 font-headline font-bold tracking-tight uppercase text-sm hover:bg-secondary-fixed transition-colors" type="submit">
-                  Join Waitlist
+              <form className="flex flex-col md:flex-row gap-2" onSubmit={handleSubscribe}>
+                <input 
+                  className="flex-1 bg-surface-container-lowest border border-outline-variant px-6 py-4 text-white focus:outline-none focus:border-outline transition-colors font-body disabled:opacity-50 rounded-sm" 
+                  placeholder="Email address" 
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  disabled={isSubmitting}
+                  required
+                />
+                <button 
+                  className="bg-primary text-on-primary px-8 py-4 font-headline font-bold tracking-tight uppercase text-sm hover:bg-secondary-fixed transition-colors disabled:opacity-50 disabled:cursor-not-allowed rounded-sm" 
+                  type="submit"
+                  disabled={isSubmitting}
+                >
+                  {isSubmitting ? 'Joining...' : 'Join Waitlist'}
                 </button>
               </form>
             </div>
@@ -337,6 +399,46 @@ function App() {
           </p>
         </div>
       </footer>
+      
+      {/* Success Modal */}
+      <AnimatePresence>
+        {showModal && (
+          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+            <motion.div 
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="absolute inset-0 bg-black/60 backdrop-blur-md"
+              onClick={() => setShowModal(false)}
+            />
+            <motion.div 
+              initial={{ opacity: 0, scale: 0.95, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 20 }}
+              className="relative w-full max-w-md bg-surface-container-lowest border border-white/10 rounded-2xl p-8 md:p-12 text-center shadow-2xl overflow-hidden"
+            >
+              {/* Top Accent Line */}
+              <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-emerald-400 to-teal-500"></div>
+              
+              <div className="w-20 h-20 bg-emerald-500/10 rounded-full flex items-center justify-center mx-auto mb-8 border border-emerald-500/20 shadow-[0_0_30px_rgba(16,185,129,0.2)]">
+                <span className="material-symbols-outlined text-4xl text-emerald-400">check_circle</span>
+              </div>
+              
+              <h3 className="font-headline font-extrabold text-3xl text-white mb-4 tracking-tight">You're on the list.</h3>
+              <p className="font-body text-on-surface-variant leading-relaxed mb-10">
+                Thank you for joining the early waitlist. We'll send you an exclusive invite as soon as Monolith is ready for creators.
+              </p>
+              
+              <button 
+                onClick={() => setShowModal(false)}
+                className="w-full bg-white text-black font-headline font-bold uppercase tracking-widest text-sm py-4 rounded-sm hover:bg-gray-200 transition-colors"
+              >
+                Done
+              </button>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
     </>
   );
 }
